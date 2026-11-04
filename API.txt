@@ -1,0 +1,58 @@
+import axios from "axios";
+import { reactive } from "vue";
+
+export const state = reactive({
+  user: JSON.parse(localStorage.getItem("user") || "null"),
+  message: "",
+});
+
+export const api = axios.create({ baseURL: "/api" });
+
+api.interceptors.request.use((config) => {
+  config.headers.Authorization = `Bearer` + localStorage.getItem("token");
+  return config;
+});
+
+api.interceptors.response.use(
+  (res) => res.data,
+  (err) => {
+    state.message = err.response?.data?.message || "เชื่อม API ไม่ได้";
+    if (err.response?.state === 401) logout();
+    return Promise.reject(err);
+  },
+);
+export function savelogin(token, user) {
+  localStorage.setItem("token", token);
+  localStorage.setItem("user", JSON.stringify(user));
+  state.user = user;
+}
+
+export function logout() {
+  localStorage.clear();
+  state.user = null;
+}
+
+export function fileUrl(name) {
+  return "/api/files/" + name + "?token" + localStorage.getItem("token");
+}
+
+export const roleName = {
+  admin: "บุคลากร",
+  evaluatee: "ผู้รับการประเมิน",
+  evaluator: "กรรมการ",
+};
+export const committee = {
+  chair: "ประธาน",
+  member: "กรรมการร่วม",
+};
+
+export const status = {
+  pending: "ยังไม่ได้่ประเมิน",
+  draft: "บันทึกร่าง",
+  confirmed: "ยืนยันผลเเล้ว",
+};
+export const statusName = {
+  pending: "gray",
+  draft: "orange",
+  confirmed: "green",
+};

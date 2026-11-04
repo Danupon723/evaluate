@@ -1,0 +1,40 @@
+<template>
+  <h2 class="mb-4">Dashboard</h2>
+
+  <v-row>
+    <v-col v-for="c in cards" :key="c.title" cols="12" sm="6" md="3">
+      <v-card :color="c.color" variant="tonal" class="pa-4">
+        <div class="text-h4">{{ c.value }}</div>
+        {{ c.title }}
+      </v-card>
+    </v-col>
+  </v-row>
+
+  <v-card class="pa-4 mt-4">
+    <v-card-title>สถานะการประเมินของกรรมการ</v-card-title>
+    <div v-for="k in keys" :key="k" class="my-3">
+      {{ statusName[k] }} : {{ count('status', k) }} งาน
+      <v-progress-linear :model-value="count('status', k) / all * 100" :color="statusColor[k]" height="12" class="mt-1" />
+    </div>
+  </v-card>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { api, statusName, statusColor } from "../api";
+
+const d = ref({ user: [], status: [], periods: 0 });
+const keys = ["pending", "drawer", "confirmed"];
+
+onMounted(async () => (d.value = (await api.post("/reports/dashboard")).data));
+
+const count = (f, v) => d.value[f === "status" ? "status" : "user"].find(r => r[f] === v)?.total || 0;
+const all = computed(() => keys.reduce((s, k) => s + count("status", k), 0) || 1);
+
+const cards = computed(() => [
+  { title: "รอบการประเมิน", value: d.value.periods, color: "primary" },
+  { title: "ผู้รับการประเมิน", value: count("role", "evaluatee"), color: "teal" },
+  { title: "กรรมการ", value: count("role", "evaluator"), color: "indigo" },
+  { title: "ยืนยันผลแล้ว", value: count("status", "confirmed"), color: "green" },
+]);
+</script>

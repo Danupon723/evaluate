@@ -1,0 +1,69 @@
+import { createRouter, createWebHistory } from "vue-router";
+import { state, logout } from "./api";
+
+const routes = [
+  { path: "/", redirect: "/login" },
+  { path: "/login", component: () => import("./page/loginPage.vue") },
+
+  { path: "/profile",  component: () => import("./page/ProfilePage.vue") },
+  { path: "/password", component: () => import("./page/passwordPage.vue") },
+
+  // admin
+  { path: "/dashbord", component: () => import("./page/dashboard.vue"),   meta: { role: "admin" } },
+  { path: "/users",    component: () => import("./page/usersPage.vue"),   meta: { role: "admin" } },
+  { path: "/periods",  component: () => import("./page/periods.vue"),     meta: { role: "admin" } },
+  { path: "/assign",   component: () => import("./page/assign.vue"),      meta: { role: "admin" } },
+  { path: "/track",    component: () => import("./page/track.vue"),       meta: { role: "admin" } },
+  { path: "/backup",   component: () => import("./page/backup.vue"),      meta: { role: "admin" } },
+
+  // evaluatee
+  { path: "/self", component: () => import("./page/self.vue"), meta: { role: "evaluatee" } },
+
+  // evaluator
+  { path: "/evaluate", component: () => import("./page/evaluate.vue"), meta: { role: "evaluator" } },
+];
+
+const homes = {
+  admin: "/dashbord",
+  evaluatee: "/self",
+  evaluator: "/evaluate",
+};
+
+export const homeOf = (user) =>
+  user.must_change_password ? "/password" : homes[user.role];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+});
+
+router.beforeEach((to) => {
+  const { user } = state;
+  const token = localStorage.getItem("token");
+  const isLoggedIn = !!user && !!token;
+
+  // ยังไม่ล็อกอิน
+  if (!isLoggedIn) {
+    if (user || token) logout();
+    return to.path === "/login" ? true : "/login";
+  }
+
+  // ล็อกอินแล้วแต่ต้องเปลี่ยนรหัส
+  if (user.must_change_password) {
+    return to.path === "/password" ? true : "/password";
+  }
+
+  // ล็อกอินแล้ว เข้าหน้า login → กลับ home
+  if (to.path === "/login") {
+    return homeOf(user) || "/login";
+  }
+
+  // ตรวจสิทธิ์ตาม role
+  if (to.meta?.role && to.meta.role !== user.role) {
+    return homeOf(user) || "/login";
+  }
+
+  return true;
+});
+
+export default router;

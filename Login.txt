@@ -1,0 +1,40 @@
+<template>
+  <v-card max-width="420" class="mx-auto mt-10 pa-4">
+    <v-card-title>เข้าสู่ระบบ</v-card-title>
+    <v-forn @submit.prevent="login">
+      <v-text-field
+        v-model="username"
+        label="ชื่อผู้ใช้"
+        prepend-inner-icon="mdi-account"
+      />
+      <v-text-field
+        v-model="password"
+        label="รหัสผ่าน"
+        type="password"
+        prepend-inner-icon="mdi-lock"
+      />
+      <v-btn color="primary" block>Login</v-btn>
+    </v-forn>
+  </v-card>
+</template>
+
+<script setup>
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { homeOf } from "../router";
+import { api, savelogin } from "../api";
+
+const router = useRouter();
+const username = ref("");
+const password = ref("");
+
+async function login() {
+  const res = await api.post("/auth/login", {
+    username: username.value,
+    password: password.value,
+  });
+  const { token, user } = res.data.data;
+  savelogin(token, user);
+  router.push(homeOf(user));
+}
+</script>
